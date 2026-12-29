@@ -1,0 +1,63 @@
+name: Deploy SHOCKWAVE browser test
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag containing shockwave-browser-site.zip
+        required: true
+        default: browser-test
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download the packaged website from this repository's release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p download
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "shockwave-browser-site.zip" --dir download
+
+      - name: Extract website and enforce the 1 GB limit
+        run: |
+          python3 -m zipfile -e download/shockwave-browser-site.zip site
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path('site')
+          assert (root / 'index.html').is_file(), 'index.html must be at the ZIP root'
+          files = [p for p in root.rglob('*') if p.is_file()]
+          assert not any(p.is_symlink() for p in root.rglob('*')), 'Symbolic links are not allowed'
+          total = sum(p.stat().st_size for p in files)
+          assert total < 1_000_000_000, f'Website exceeds 1 GB: {total:,} bytes'
+          forbidden = ('.pdb', '.symbols', '.psym', '.debug.wasm')
+          assert not any(p.name.endswith(forbidden) for p in files), 'Debug files must not be published'
+          print(f'Website: {len(files)} files, {total:,} bytes; below the 1 GB limit')
+          PY
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static website artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
