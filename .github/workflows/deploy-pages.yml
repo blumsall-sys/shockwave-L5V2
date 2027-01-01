@@ -6,7 +6,7 @@ on:
       release_tag:
         description: Release tag containing shockwave-browser-site.zip
         required: true
-        default: browser-test
+        default: browser-test-2027-01-01-layered-selection
         type: string
 
 permissions:
