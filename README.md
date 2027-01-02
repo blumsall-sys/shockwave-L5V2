@@ -16,9 +16,9 @@ The menu uses a clean background, separate animated Sunny and Peaches artwork, g
 
 ## Mobile touch controls
 
-On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, CAST/FIRE and AIM sit on the left; LOOK, JUMP and GRAB/MELEE sit on the right. Tap the existing shockwave, overdrive and med-patch HUD icons to activate their abilities. There is no extra WAVE button, and overdrive/med patch are no longer in MORE. Tap GRAB/MELEE to strike; hold for 240 ms to grab, then drag to aim and release to launch. Cancelling a touch never triggers melee. The layout follows the browser's visible viewport and safe areas. Desktop controls remain unchanged.
+On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, CAST/FIRE and AIM sit on the left; LOOK and JUMP sit on the right, with CROUCH beside GRAB/MELEE. Tap the existing shockwave, overdrive and med-patch HUD icons to activate their abilities. There is no extra WAVE button, and overdrive/med patch are no longer in MORE. The HUD hit areas account for its 72% render scale and bottom-left pivot. Tap GRAB/MELEE to strike; hold for 240 ms to grab, then drag to aim and release to launch. Cancelling a touch never triggers melee. The layout follows the browser's visible viewport and safe areas. Desktop controls remain unchanged.
 
-MORE → HELP → SAVE DIAGNOSTICS downloads a bounded local JSON report of the current browser, GPU information and rendering errors. Nothing is uploaded automatically. Share that file when reporting missing character meshes.
+MORE → HELP → SAVE DIAGNOSTICS downloads a bounded local JSON report of the current browser, adapter/device features, GPU limits and both scoped and unhandled rendering errors. Nothing is uploaded automatically. The optional `?meshcompat=1&prewarm=0&freshmodules=0&meshdiag=1` comparison uses the engine's own device with a 16-storage-buffer limit, disables optional prewarming/fresh-module handling, and records shader/pipeline/draw counters. This is an investigation mode, not a confirmed iPhone mesh fix. Default rendering settings remain unchanged.
 
 A physical-phone report of the player character remaining invisible is still under investigation; this control-layout update does not claim to fix that rendering/camera issue.
 

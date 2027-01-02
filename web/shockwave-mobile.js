@@ -3,6 +3,8 @@
   'use strict';
   if (window.ShockwaveTouch) return;
   const query = new URLSearchParams(location.search);
+  const compatibility=query.get('meshcompat')==='1';
+  const storageCap=query.get('meshcap')==='12'?12:16;
   const touchDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.maxTouchPoints > 0 && (matchMedia('(pointer: coarse)').matches || /Macintosh/.test(navigator.userAgent)));
   let enabled = query.get('touch') === '1' || (query.get('touch') !== '0' && touchDevice);
@@ -62,7 +64,7 @@
     if (key === viewportKey) return;
     viewportKey = key;
     Object.assign(stage.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
-    stage.style.setProperty('--sw-rail',Math.max(84,Math.min(106,width*.12))+'px');
+    stage.style.setProperty('--sw-rail',Math.max(104,Math.min(124,width*.14))+'px');
     stage.style.setProperty('--sw-left-rail',Math.max(104,Math.min(124,width*.14))+'px');
     stage.dataset.compact = height < 320 ? 'true' : 'false';
     release(); window.dispatchEvent(new Event('resize'));
@@ -75,14 +77,15 @@
     group.hidden=!!native?.nativeTactical;
     if(group.hidden)return;
     const canvas=document.getElementById('canvas'),r=canvas.getBoundingClientRect(),s=stage.getBoundingClientRect();
-    // Matches the project's ShortestSide DPI curve and the existing TacticalPanel slots.
+    // The panel is scaled around its bottom-left pivot. Its anchor offset is unscaled.
     const shortest=Math.min(canvas.width,canvas.height),keys=[[480,.444],[720,.666],[1080,1],[8640,8]];
     let dpi=keys[0][1];
     for(let i=1;i<keys.length;i++)if(shortest>=keys[i-1][0]){
       const t=Math.min(1,(shortest-keys[i-1][0])/(keys[i][0]-keys[i-1][0]));dpi=keys[i-1][1]+t*(keys[i][1]-keys[i-1][1]);
     }
     const x=dpi*r.width/canvas.width,y=dpi*r.height/canvas.height;
-    group.querySelectorAll('button').forEach((button,i)=>Object.assign(button.style,{left:(r.left-s.left+(44+i*145)*x)+'px',top:(r.bottom-s.top-214*y)+'px',width:(137*x)+'px',height:(164*y)+'px'}));
+    const panelScale=.72;
+    group.querySelectorAll('button').forEach((button,i)=>Object.assign(button.style,{left:(r.left-s.left+(32+(12+i*145)*panelScale)*x)+'px',top:(r.bottom-s.top-(32+(201-19)*panelScale)*y)+'px',width:(137*panelScale*x)+'px',height:(164*panelScale*y)+'px'}));
   }
   function ensureStage() {
     const canvas = document.getElementById('canvas');
@@ -99,6 +102,8 @@
     // The existing Wasm flag selects external gamepad controls, suppressing duplicate native sticks.
     const args = document.querySelector('meta[name="ue-args"]');
     if (args) args.content += ' -joystick';
+    // Opt-in A/B test only: both switches are supported by the existing Shipping RHI.
+    if(args&&compatibility)args.content+=' -WebGPUNoPageDevice -WebGPUMaxStorageBuffersPerStage='+storageCap;
     // These are page settings; all GPU/texture compatibility checks remain enabled.
     for (const [name, value] of [['ue-default-tier', 'forward'], ['ue-profile-ios', 'fps=30'], ['ue-profile-android', 'fps=30']]) {
       const meta = document.querySelector(`meta[name="${name}"]`);
@@ -173,7 +178,7 @@
       }
       if (typeof action === 'number'&&action!==6) {
         const source=inputSources.get(e.pointerId),remove=()=>{held[action].delete(source);poll();};
-        const delay=node.classList.contains('sw-hud-target')&&e.type==='pointerup'?Math.max(0,120-(performance.now()-(pressedAt.get(e.pointerId)||0))):0;
+        const delay=(node.classList.contains('sw-hud-target')||action===0||action===1)&&e.type==='pointerup'?Math.max(0,120-(performance.now()-(pressedAt.get(e.pointerId)||0))):0;
         if(delay)setTimeout(remove,delay);else remove();
       }
       pressedAt.delete(e.pointerId);
@@ -224,19 +229,20 @@
     const game = el('div', 'sw-game-controls'); root.append(game);
     stick(game, 'MOVE', 0); stick(game, 'LOOK', 2);
     const main = el('div', 'sw-action-grid'); game.append(main);
-    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; drag to aim; release to launch'],['AIM',6,'Toggle aim'],['GRAB / MELEE',4,'Tap for melee; hold to grab; drag to aim; release to launch'],['MORE','more']]) button(main, label, index, help);
+    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; drag to aim; release to launch'],['AIM',6,'Toggle aim'],['GRAB / MELEE',4,'Tap for melee; hold to grab; drag to aim; release to launch'],['CROUCH',1],['MORE','more']]) button(main, label, index, help);
     const hudTargets=el('div','sw-hud-targets');game.append(hudTargets);
     for(const [label,action] of [['Shockwave',14],['Overdrive',12],['Med patch',15]]){
       const target=button(hudTargets,'',action,label+' HUD icon');target.classList.add('sw-hud-target');
     }
     const extras = el('div', 'sw-extra-controls'); game.append(extras);
-    for (const [label, index] of [['PICKUP',2],['CROUCH',1],['SPRINT',10],['GRENADE',13]]) button(extras, label, index);
+    for (const [label, index] of [['PICKUP',2],['SPRINT',10],['GRENADE',13]]) button(extras, label, index);
     button(extras,'MENU','Escape','Pause or go back');button(extras,'HELP','help','Touch controls help');button(extras,'FULL SCREEN','fullscreen','Enter fullscreen when supported');
     const help = el('dialog', 'sw-touch-help'); help.id = 'sw-touch-help';
-    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. MOVE, CAST and AIM are on the left; LOOK, JUMP and GRAB / MELEE are on the right. Tap the existing shockwave, overdrive and med-patch HUD icons to use them. Tap GRAB / MELEE to strike; hold to lift, drag to aim, then release to launch. Tap AIM to toggle aiming.'),
-      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
+    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. MOVE, CAST and AIM are on the left; LOOK and JUMP are on the right, with CROUCH beside GRAB / MELEE. Tap the existing shockwave, overdrive and med-patch HUD icons to use them. Tap GRAB / MELEE to strike; hold to lift, drag to aim, then release to launch. Tap AIM to toggle aiming.'),
+      el('p', '', 'MORE contains pickup/drop/revive, sprint, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
       el('p', '', 'Mobile play is solo. Two-player cooperative and versus play are intended for desktop. Device support depends on WebGPU, browser memory and the textures in this release.'),
       el('p', '', 'Missing characters? SAVE DIAGNOSTICS downloads a local rendering report you can share. Nothing is uploaded automatically.'));
+    if(compatibility)help.append(el('p','','Character compatibility test active. This test is not a confirmed fix.'));
     button(help,'SAVE DIAGNOSTICS','diagnostics','Save local rendering diagnostics');
     button(help, 'CLOSE', 'close'); root.append(help); (stage||document.body).append(root);ensureStage();
     window.addEventListener('ue-ready', () => { ready = true; }, {once: true});
@@ -261,6 +267,6 @@
       fitHUDTargets();
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 5, get enabled() {return enabled;}, get mode() {return mode;}});
+  window.ShockwaveTouch = Object.freeze({version: 6, get enabled() {return enabled;}, get mode() {return mode;},get compatibility(){return compatibility?'conservative-test':'default';}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();
