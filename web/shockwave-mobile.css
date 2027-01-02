@@ -1,0 +1,38 @@
+.sw-touch-ui[hidden],.sw-touch-ui [hidden]{display:none!important}
+.sw-touch-ui{position:fixed;inset:0;z-index:40;pointer-events:none;color:#d8fcff;font:700 12px/1.2 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.sw-touch-ui button,.sw-stick{pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+.sw-touch-button{min-width:46px;min-height:44px;padding:7px;border:2px solid #85e9efaa;border-radius:12px;background:#102932d9;color:#c6fbff;font:700 11px/1.15 system-ui,sans-serif;box-shadow:0 2px 8px #0007}
+.sw-touch-button.sw-pressed{background:#64ddeb;color:#071d27;border-color:white}
+.sw-touch-bar{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(7px,env(safe-area-inset-top));display:flex;gap:5px}
+.sw-touch-bar button{min-height:44px}
+.sw-menu-nav{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;padding:6px;border-radius:15px;background:#10222dc9}
+.sw-menu-nav button{font-size:13px;min-width:58px}
+.sw-game-controls{position:absolute;inset:0}
+.sw-touch-ui:not([data-mode=game]) .sw-game-controls,.sw-touch-ui[data-mode=game] .sw-menu-nav{display:none}
+.sw-stick{position:absolute;bottom:clamp(115px,30vh,200px);width:110px;height:110px;border-radius:50%;border:2px solid #a4f5ffb8;background:#0c24336b;box-shadow:0 0 0 6px #071d2b44}
+.sw-stick-move{left:max(16px,env(safe-area-inset-left))}.sw-stick-look{right:max(16px,env(safe-area-inset-right))}
+.sw-stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);border-radius:50%;background:#8af2ff91;border:2px solid #d4fcff;pointer-events:none}
+.sw-stick-label{position:absolute;bottom:5px;left:0;width:100%;text-align:center;font-size:10px;pointer-events:none;text-shadow:0 1px 4px #000}
+.sw-action-grid{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(352px,calc(100% - 284px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.sw-action-grid button{min-width:0;min-height:45px;padding:4px}
+.sw-extra-controls{position:absolute;bottom:122px;left:50%;transform:translateX(-50%);display:none;gap:5px;background:#102932ee;padding:8px;border-radius:14px}
+.sw-more-open .sw-extra-controls{display:flex}.sw-extra-controls button{min-width:52px}
+.sw-touch-help{pointer-events:auto;max-width:min(510px,calc(100vw - 32px));max-height:80dvh;overflow:auto;color:#e3fbff;background:#102932;border:2px solid #85e9ef;border-radius:18px;padding:18px;font:15px/1.5 system-ui,sans-serif;box-sizing:border-box}
+.sw-touch-help::backdrop{background:#000b}.sw-touch-help h2{font-size:22px;color:#ffac70;margin-top:0}
+html.sw-touch,html.sw-touch body{overscroll-behavior:none}
+html.sw-touch body{box-sizing:border-box;padding:calc(52px + env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html.sw-touch .card{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);box-sizing:border-box}
+@media(max-height:550px) and (orientation:landscape){
+ /* Resize the canvas itself so Unreal's touch hit testing uses the same coordinate scale. */
+ html.sw-touch.sw-menu-active canvas{position:relative;width:140%;height:140%;left:-20%;top:-16.4%}
+ .sw-touch-bar{opacity:.85}.sw-stick{width:100px;height:100px}
+ .sw-action-grid{width:min(330px,calc(100% - 260px))}
+ .sw-menu-nav{bottom:max(5px,env(safe-area-inset-bottom));gap:5px;padding:4px}
+}
+@media(max-width:620px) and (orientation:landscape){
+ .sw-stick{width:85px;height:85px}.sw-stick-knob{width:35px;height:35px}
+ .sw-action-grid{width:calc(100% - 215px);gap:3px}.sw-action-grid button{min-height:42px;font-size:10px}
+ .sw-extra-controls{bottom:108px}.sw-extra-controls button{min-width:44px;font-size:10px}
+}
+@media(orientation:portrait){html.sw-touch:not(.any-orientation) .sw-touch-ui{display:none}html.sw-touch:not(.any-orientation) body{padding-top:0}html.sw-touch:not(.any-orientation) #rotate{display:flex}}
+
