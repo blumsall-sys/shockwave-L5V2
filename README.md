@@ -14,9 +14,19 @@ The first load downloads game content and may reload once to enable browser isol
 
 The menu uses a clean background, separate animated Sunny and Peaches artwork, glowing selection outlines, a 40% panel fill, and looping background music. Solo defaults to Sunny and allows either character. Two-player setup highlights both characters, and local versus allows swapping their player assignments.
 
+## Mobile touch controls
+
+On supported touchscreen devices, the browser enables analog move/look sticks, cast/fire, aim, grab, jump, shockwave and pickup controls. MORE exposes sprint, melee, overdrive, heal and grenade. MENU pauses; HELP explains the touch layout. Menus have large navigation and select/back buttons, plus left/right setting adjustment. Landscape orientation, safe areas and high-DPI screens are supported; desktop controls remain unchanged.
+
+Touch controls are intended for solo play. Local split-screen still needs separate physical controls. Testing used Chrome mobile emulation, including simultaneous touches and cancellation; physical phone performance has not been certified.
+
+This release still requires WebGPU and BC-compressed texture support. Some phones do not support those textures. The compatibility check remains active; broader phone coverage requires a future ASTC texture cook. No Unreal compile, cook or package was performed for the touch update.
+
+The `web/` files are applied over the existing release during Pages deployment. The original release ZIP is unchanged. Changes to `web/` automatically redeploy the website; manual deployment can disable `mobile_controls` to restore the original browser shell.
+
 ## Deployment
 
-The Shipping website contains 487,314,561 bytes, below the 1,000,000,000-byte limit. Release `browser-test-2027-01-01-layered-selection` contains `shockwave-browser-site.zip` (382,169,088 bytes). The deployment workflow downloads this package and publishes its extracted contents to GitHub Pages.
+The base Shipping release contains 487,314,561 bytes. Deployment adds the small mobile browser shell and enforces the 1,000,000,000-byte limit again. Release `browser-test-2027-01-01-layered-selection` contains `shockwave-browser-site.zip` (382,169,088 bytes). The deployment workflow downloads this package and publishes its extracted contents to GitHub Pages.
 
 ZIP SHA-256: `c5ede812f9154df56abdc031d775e5a1192fb638831955535f6974f7b56f2142`.
 
