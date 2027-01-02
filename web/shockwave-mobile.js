@@ -68,6 +68,22 @@
     release(); window.dispatchEvent(new Event('resize'));
   }
   function scheduleViewport() { if(!viewportFrame)viewportFrame=requestAnimationFrame(fitViewport); }
+  function fitHUDTargets(){
+    if(!root||!stage||mode!=='game')return;
+    const native=window.ShockwaveNativeUI;
+    const group=root.querySelector('.sw-hud-targets');
+    group.hidden=!!native?.nativeTactical;
+    if(group.hidden)return;
+    const canvas=document.getElementById('canvas'),r=canvas.getBoundingClientRect(),s=stage.getBoundingClientRect();
+    // Matches the project's ShortestSide DPI curve and the existing TacticalPanel slots.
+    const shortest=Math.min(canvas.width,canvas.height),keys=[[480,.444],[720,.666],[1080,1],[8640,8]];
+    let dpi=keys[0][1];
+    for(let i=1;i<keys.length;i++)if(shortest>=keys[i-1][0]){
+      const t=Math.min(1,(shortest-keys[i-1][0])/(keys[i][0]-keys[i-1][0]));dpi=keys[i-1][1]+t*(keys[i][1]-keys[i-1][1]);
+    }
+    const x=dpi*r.width/canvas.width,y=dpi*r.height/canvas.height;
+    group.querySelectorAll('button').forEach((button,i)=>Object.assign(button.style,{left:(r.left-s.left+(44+i*145)*x)+'px',top:(r.bottom-s.top-214*y)+'px',width:(137*x)+'px',height:(164*y)+'px'}));
+  }
   function ensureStage() {
     const canvas = document.getElementById('canvas');
     if (!enabled || !canvas || stage) return;
@@ -103,6 +119,7 @@
     node.dataset.action = String(action); parent.append(node);
     if(action===6)node.setAttribute('aria-pressed','false');
     let lastAim = null, aimReset, grabGesture = null, grabTimer;
+    const pressedAt=new Map(),inputSources=new Map();
     const beginGrab = () => {
       if(!grabGesture || grabGesture.started)return;
       grabGesture.started=true;held[4].add(grabGesture.id);poll();
@@ -112,6 +129,8 @@
       if(action===4 && grabGesture)return;
       e.preventDefault(); e.stopPropagation();
       node.setPointerCapture(e.pointerId); node.classList.add('sw-pressed');
+      pressedAt.set(e.pointerId,performance.now());
+      inputSources.set(e.pointerId,node.classList.contains('sw-hud-target')?Symbol('HUD touch'):e.pointerId);
       if (action===6) {
         const on=!held[6].has('toggle'); if(on)held[6].add('toggle');else held[6].delete('toggle');
         node.classList.toggle('sw-toggled',on);node.setAttribute('aria-pressed',String(on));poll();
@@ -120,11 +139,12 @@
         grabGesture={id:e.pointerId,x:e.clientX,y:e.clientY,started:false};
         grabTimer=setTimeout(beginGrab,240);
       }
-      else if (typeof action === 'number') { held[action].add(e.pointerId); poll(); }
+      else if (typeof action === 'number') { held[action].add(inputSources.get(e.pointerId)); poll(); }
       else if (keyCodes[action]) tap(action);
       else if (action === 'more') root.classList.toggle('sw-more-open');
       else if (action === 'help') { release(); if(mode==='game')tap('Escape'); document.getElementById('sw-touch-help').showModal(); }
       else if (action === 'close') document.getElementById('sw-touch-help').close();
+      else if (action === 'diagnostics') window.ShockwaveDiagnostics?.save();
       else if (action === 'fullscreen') {
         const request = document.documentElement.requestFullscreen?.();
         request?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
@@ -142,6 +162,7 @@
       aimReset=setTimeout(()=>{axes[2]=axes[3]=0;poll();},75);
     });
     const up = e => {
+      if(!pressedAt.has(e.pointerId))return;
       if(grabGesture?.id===e.pointerId){
         clearTimeout(grabTimer);
         if(!grabGesture.started && e.type==='pointerup'){
@@ -150,13 +171,19 @@
         }
         grabGesture=null;
       }
-      if (typeof action === 'number'&&action!==6) { held[action].delete(e.pointerId); poll(); }
+      if (typeof action === 'number'&&action!==6) {
+        const source=inputSources.get(e.pointerId),remove=()=>{held[action].delete(source);poll();};
+        const delay=node.classList.contains('sw-hud-target')&&e.type==='pointerup'?Math.max(0,120-(performance.now()-(pressedAt.get(e.pointerId)||0))):0;
+        if(delay)setTimeout(remove,delay);else remove();
+      }
+      pressedAt.delete(e.pointerId);
+      inputSources.delete(e.pointerId);
       if(lastAim?.id===e.pointerId){lastAim=null;clearTimeout(aimReset);axes[2]=axes[3]=0;poll();}
       node.classList.remove('sw-pressed');
       if(node.closest('.sw-extra-controls'))root.classList.remove('sw-more-open');
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(name, up);
-    document.addEventListener('sw-touch-reset',()=>{lastAim=null;grabGesture=null;clearTimeout(aimReset);clearTimeout(grabTimer);});
+    document.addEventListener('sw-touch-reset',()=>{lastAim=null;grabGesture=null;pressedAt.clear();inputSources.clear();clearTimeout(aimReset);clearTimeout(grabTimer);});
     return node;
   }
   function stick(parent, label, offset) {
@@ -197,14 +224,20 @@
     const game = el('div', 'sw-game-controls'); root.append(game);
     stick(game, 'MOVE', 0); stick(game, 'LOOK', 2);
     const main = el('div', 'sw-action-grid'); game.append(main);
-    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; drag to aim; release to launch'],['AIM',6,'Toggle aim'],['GRAB / MELEE',4,'Tap for melee; hold to grab; drag to aim; release to launch'],['WAVE',14,'Shockwave'],['MORE','more']]) button(main, label, index, help);
+    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; drag to aim; release to launch'],['AIM',6,'Toggle aim'],['GRAB / MELEE',4,'Tap for melee; hold to grab; drag to aim; release to launch'],['MORE','more']]) button(main, label, index, help);
+    const hudTargets=el('div','sw-hud-targets');game.append(hudTargets);
+    for(const [label,action] of [['Shockwave',14],['Overdrive',12],['Med patch',15]]){
+      const target=button(hudTargets,'',action,label+' HUD icon');target.classList.add('sw-hud-target');
+    }
     const extras = el('div', 'sw-extra-controls'); game.append(extras);
-    for (const [label, index] of [['PICKUP',2],['CROUCH',1],['SPRINT',10],['OVERDRIVE',12],['HEAL',15],['GRENADE',13]]) button(extras, label, index);
+    for (const [label, index] of [['PICKUP',2],['CROUCH',1],['SPRINT',10],['GRENADE',13]]) button(extras, label, index);
     button(extras,'MENU','Escape','Pause or go back');button(extras,'HELP','help','Touch controls help');button(extras,'FULL SCREEN','fullscreen','Enter fullscreen when supported');
     const help = el('dialog', 'sw-touch-help'); help.id = 'sw-touch-help';
-    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. MOVE and special abilities are on the left; LOOK, JUMP and GRAB / MELEE are on the right. CAST sits beside WAVE. Tap GRAB / MELEE to strike; hold it to lift, drag to aim, then release to launch. Hold CAST to cast or fire. Tap AIM to toggle aiming. Guns and grenades follow your match settings.'),
-      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, overdrive, heal, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
-      el('p', '', 'Touch is intended for solo play. Local split-screen still needs separate physical controls. Device support depends on WebGPU, browser memory and the textures in this release.'));
+    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. MOVE, CAST and AIM are on the left; LOOK, JUMP and GRAB / MELEE are on the right. Tap the existing shockwave, overdrive and med-patch HUD icons to use them. Tap GRAB / MELEE to strike; hold to lift, drag to aim, then release to launch. Tap AIM to toggle aiming.'),
+      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
+      el('p', '', 'Mobile play is solo. Two-player cooperative and versus play are intended for desktop. Device support depends on WebGPU, browser memory and the textures in this release.'),
+      el('p', '', 'Missing characters? SAVE DIAGNOSTICS downloads a local rendering report you can share. Nothing is uploaded automatically.'));
+    button(help,'SAVE DIAGNOSTICS','diagnostics','Save local rendering diagnostics');
     button(help, 'CLOSE', 'close'); root.append(help); (stage||document.body).append(root);ensureStage();
     window.addEventListener('ue-ready', () => { ready = true; }, {once: true});
     window.addEventListener('blur', release);
@@ -219,14 +252,15 @@
       if (!playing) return;
       const module = window.Module;
       if (module?.ueWebPage) module.ueWebPage.lock = () => {}; // Touch look uses a stick, not pointer lock.
-      const next = module?.ueWebPageWanted ? 'game' : 'menu';
+      const next = window.ShockwaveNativeUI ? (window.ShockwaveNativeUI.inGame?'game':'menu') : (module?.ueWebPageWanted ? 'game' : 'menu');
       const layoutChanged = next !== mode;
       if (layoutChanged) { release(); mode = next; root.dataset.mode = mode; root.classList.remove('sw-more-open'); }
       document.documentElement.classList.toggle('sw-menu-active', mode === 'menu');
       document.documentElement.classList.toggle('sw-game-active', mode === 'game');
       if (layoutChanged) window.dispatchEvent(new Event('resize'));
+      fitHUDTargets();
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 4, get enabled() {return enabled;}, get mode() {return mode;}});
+  window.ShockwaveTouch = Object.freeze({version: 5, get enabled() {return enabled;}, get mode() {return mode;}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();

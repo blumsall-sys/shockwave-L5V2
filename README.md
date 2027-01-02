@@ -16,11 +16,13 @@ The menu uses a clean background, separate animated Sunny and Peaches artwork, g
 
 ## Mobile touch controls
 
-On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, AIM and the side-by-side CAST/FIRE and WAVE buttons sit on the left. LOOK sits on the right, with JUMP immediately above it and GRAB/MELEE above JUMP. Tap GRAB/MELEE to strike; hold for 240 ms to grab, then drag to aim and release to launch. Dragging more than 10 pixels starts grabbing immediately. Cancelling the touch never triggers melee. AIM toggles so it does not require a third touch. MORE briefly exposes secondary actions and menu tools. There is no bottom action strip covering or shrinking the play space. The layout follows the browser's visible viewport, including changes from browser chrome, and respects safe areas. Menus use direct touch with no arrow/select overlay. Canvas resizing keeps menu touch targets aligned; desktop controls remain unchanged.
+On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, CAST/FIRE and AIM sit on the left; LOOK, JUMP and GRAB/MELEE sit on the right. Tap the existing shockwave, overdrive and med-patch HUD icons to activate their abilities. There is no extra WAVE button, and overdrive/med patch are no longer in MORE. Tap GRAB/MELEE to strike; hold for 240 ms to grab, then drag to aim and release to launch. Cancelling a touch never triggers melee. The layout follows the browser's visible viewport and safe areas. Desktop controls remain unchanged.
+
+MORE → HELP → SAVE DIAGNOSTICS downloads a bounded local JSON report of the current browser, GPU information and rendering errors. Nothing is uploaded automatically. Share that file when reporting missing character meshes.
 
 A physical-phone report of the player character remaining invisible is still under investigation; this control-layout update does not claim to fix that rendering/camera issue.
 
-Touch controls are intended for solo play. Local split-screen still needs separate physical controls. Testing used Chrome mobile emulation, including simultaneous touches and cancellation; physical phone performance has not been certified.
+Mobile-only solo menus, a one-local-player cap, direct native HUD touch routing and co-op/versus start guards have been implemented in the Unreal project. These native changes are not in the existing browser release and require a future browser rebuild. The browser shell alone does not enforce those backend restrictions in the old release. Testing used Chrome mobile emulation, including simultaneous touches and cancellation; physical phone performance has not been certified.
 
 This release still requires WebGPU and BC-compressed texture support. Some phones do not support those textures. The compatibility check remains active; broader phone coverage requires a future ASTC texture cook. No Unreal compile, cook or package was performed for the touch update.
 
