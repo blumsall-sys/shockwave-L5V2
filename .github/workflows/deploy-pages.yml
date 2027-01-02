@@ -1,6 +1,11 @@
 name: Deploy SHOCKWAVE browser test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
     inputs:
       release_tag:
@@ -8,6 +13,11 @@ on:
         required: true
         default: browser-test-2027-01-01-layered-selection
         type: string
+      mobile_controls:
+        description: Apply browser-only mobile controls (no Unreal build)
+        required: true
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -25,10 +35,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Check out browser shell updates
+        uses: actions/checkout@v4
+
       - name: Download the packaged website from this repository's release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'browser-test-2027-01-01-layered-selection' }}
         run: |
           mkdir -p download
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "shockwave-browser-site.zip" --dir download
@@ -47,6 +60,17 @@ jobs:
           forbidden = ('.pdb', '.symbols', '.psym', '.debug.wasm')
           assert not any(p.name.endswith(forbidden) for p in files), 'Debug files must not be published'
           print(f'Website: {len(files)} files, {total:,} bytes; below the 1 GB limit')
+          PY
+
+      - name: Apply mobile browser controls without rebuilding Unreal
+        if: github.event_name == 'push' || inputs.mobile_controls
+        run: |
+          python3 web/apply_mobile.py site
+          python3 - <<'PY'
+          from pathlib import Path
+          total = sum(p.stat().st_size for p in Path('site').rglob('*') if p.is_file())
+          assert total < 1_000_000_000, f'Website exceeds 1 GB after shell update: {total:,} bytes'
+          print(f'Mobile website: {total:,} bytes; Unreal binary and cooked content reused')
           PY
 
       - name: Configure Pages
