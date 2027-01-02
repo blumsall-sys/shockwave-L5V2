@@ -75,7 +75,6 @@
     const native=window.ShockwaveNativeUI;
     const group=root.querySelector('.sw-hud-targets');
     group.hidden=!!native?.nativeTactical;
-    if(group.hidden)return;
     const canvas=document.getElementById('canvas'),r=canvas.getBoundingClientRect(),s=stage.getBoundingClientRect();
     // The panel is scaled around its bottom-left pivot. Its anchor offset is unscaled.
     const shortest=Math.min(canvas.width,canvas.height),keys=[[480,.444],[720,.666],[1080,1],[8640,8]];
@@ -271,6 +270,6 @@
       fitHUDTargets();
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 7, get enabled() {return enabled;}, get mode() {return mode;},get compatibility(){return compatibility?'conservative-test':'default';}});
+  window.ShockwaveTouch = Object.freeze({version: 8, get enabled() {return enabled;}, get mode() {return mode;},get compatibility(){return compatibility?'conservative-test':'default';}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();

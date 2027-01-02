@@ -6,34 +6,34 @@ A gravity-powered arena survival game with Sunny and Peaches.
 
 ## Play
 
-Use current Chrome on Windows with WebGPU enabled. Click Play when the game has loaded. Solo, local cooperative split-screen, and local versus modes are included. Online / LAN is disabled for this local test. Keyboard/mouse and Xbox controller mappings are available under Settings & Help; play controls also appear before a match starts.
+Use a current browser with WebGPU. Desktop supports keyboard/mouse and gamepad, solo, local cooperative split-screen and local versus. Mobile play is solo, with landscape touch controls. Online/LAN remains disabled for this test. Unsupported GPUs receive the capability check before downloading the game.
 
-The first load downloads game content and may reload once to enable browser isolation.
+The first visit downloads game content and may reload once to enable browser isolation. The site contains BC and ASTC texture sets; each device downloads its supported set. Phones prefer ASTC when available, while desktop keeps its BC preference.
 
-## Updated menu
+## Mobile compatibility build
 
-The menu uses a clean background, separate animated Sunny and Peaches artwork, glowing selection outlines, a 40% panel fill, and looping background music. Solo defaults to Sunny and allows either character. Two-player setup highlights both characters, and local versus allows swapping their player assignments.
+The refreshed native browser executable includes separate mobile meshes: Sunny 28,101 vertices, Peaches 29,567 and Dogbot 16,756. Original desktop meshes are retained. iPhone/iPad defaults to a CPU-skinning fallback; Android defaults to per-section GPU bone buffers. These are compatibility workarounds, not a confirmed Apple driver diagnosis. Native mobile solo-only menus, one-local-player limits and cooperative/versus start guards are now included in this release.
 
-## Mobile touch controls
+Local validation passed for the native Windows package, desktop browser forward/deferred rendering, Peaches selection, local cooperative split-screen, and iPhone/Android Chrome emulation. Character visibility, rendering policy, simultaneous touch controls, camera look, cancellation and native ability-icon touch were checked. Actual phone GPU rendering and performance still require physical-device verification; emulation on Windows/Nvidia does not certify Apple or Android GPUs.
 
-On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, CAST/FIRE and AIM sit on the left; LOOK and JUMP sit on the right, with CROUCH beside GRAB/MELEE. Tap the existing shockwave, overdrive and med-patch HUD icons to activate their abilities. There is no extra WAVE button, and overdrive/med patch are no longer in MORE. The HUD hit areas account for its 72% render scale and bottom-left pivot. Tap GRAB/MELEE to strike; hold for 240 ms to grab, then drag to aim and release to launch. Cancelling a touch never triggers melee. The layout follows the browser's visible viewport and safe areas. Desktop controls remain unchanged.
+## Touch controls
 
-MORE → HELP → SAVE DIAGNOSTICS downloads a bounded local JSON report of the current browser, adapter/device features, GPU limits and both scoped and unhandled rendering errors. Nothing is uploaded automatically. HELP → START CHARACTER TEST reloads into the optional rendering comparison. A CHARACTER TEST ACTIVE badge confirms selection; it persists in this browser tab across reloads. HELP → EXIT CHARACTER TEST restores normal rendering and reloads. The equivalent `?meshcompat=1&prewarm=0&freshmodules=0&meshdiag=1` comparison uses the engine's own device with a 16-storage-buffer limit, disables optional prewarming/fresh-module handling, and records shader/pipeline/draw counters. This is an investigation mode, not a confirmed iPhone mesh fix. Default rendering settings remain unchanged. Version 7 reports explicitly identify active test switches; uncollected draw counters are null rather than misleading zeroes. The newest iPhone report ran default rendering with detailed tracking off, so it did not establish the comparison result. The in-page launcher was verified against the existing game: the native device requested and received 16 storage buffers, and detailed tracking captured live skeletal-candidate draws without GPU errors on Windows/Nvidia. Physical iPhone validation is still required.
+MOVE, CAST/FIRE and AIM sit on the left. LOOK and JUMP sit on the right, with CROUCH beside GRAB/MELEE. Tap the existing shockwave, overdrive and med-patch HUD icons to use their abilities. Tap GRAB/MELEE to strike; hold for 240 ms to grab, drag to aim and release to launch. Cancelling a touch does not trigger melee. MORE contains pickup/drop/revive, sprint, grenade and menu tools. Menus accept direct touch, with no arrow/select overlay. The layout follows the visible viewport and safe areas.
 
-A physical-phone report of the player character remaining invisible is still under investigation; this control-layout update does not claim to fix that rendering/camera issue.
+## Diagnostics
 
-Mobile-only solo menus, a one-local-player cap, direct native HUD touch routing and co-op/versus start guards have been implemented in the Unreal project. These native changes are not in the existing browser release and require a future browser rebuild. The browser shell alone does not enforce those backend restrictions in the old release. Testing used Chrome mobile emulation, including simultaneous touches and cancellation; physical phone performance has not been certified.
+MORE → HELP → SAVE DIAGNOSTICS downloads a bounded local report. Version 8 / schema 4 includes the native skinning policy, CPU-skinned character count, missing mobile assets, device limits and GPU errors. Optional `?meshdiag=1` tracks GPU-skinning and fracture draws separately; CPU-skinned characters use local vertex factories and are excluded from the GPU-skin counter. Nothing is uploaded automatically.
 
-This release still requires WebGPU and BC-compressed texture support. Some phones do not support those textures. The compatibility check remains active; broader phone coverage requires a future ASTC texture cook. No Unreal compile, cook or package was performed for the touch update.
+The older HELP character comparison remains opt-in and reloads the game. Controlled mobile `?skinning=cpu`, `?skinning=legacy` and `?skinning=scene` comparisons are available for troubleshooting. Default mobile settings are selected automatically.
 
-The `web/` files are applied over the existing release during Pages deployment. The original release ZIP is unchanged. Changes to `web/` automatically redeploy the website; manual deployment can disable `mobile_controls` to restore the original browser shell.
+## Menu
+
+The clean background, separate animated character art and selection glow, 40% panel fill, character choices and supplied looping background music are retained. Combat rules and desktop input remain unchanged.
 
 ## Deployment
 
-The base Shipping release contains 487,314,561 bytes. Deployment adds the small mobile browser shell and enforces the 1,000,000,000-byte limit again. Release `browser-test-2027-01-01-layered-selection` contains `shockwave-browser-site.zip` (382,169,088 bytes). The deployment workflow downloads this package and publishes its extracted contents to GitHub Pages.
+Release `browser-test-2027-01-02-mobile-compatibility` contains the native base package `shockwave-browser-site.zip`. The Pages workflow applies the repository's `web/` touchscreen shell over it. Base website: 792,071,309 bytes; ZIP: 684,995,254 bytes. The workflow enforces the 1,000,000,000-byte Pages limit after applying the shell.
 
-ZIP SHA-256: `c5ede812f9154df56abdc031d775e5a1192fb638831955535f6974f7b56f2142`.
+ZIP SHA-256: `639f834d4eb6eb235badf74c046b7ead3767f504005be21f1042b67ec32c2566`.
 
-Chrome checks passed for forward and deferred rendering with zero WebGPU errors, Peaches solo selection and gameplay, and local cooperative split-screen under a static-host subpath with service-worker isolation.
-
-The previous `browser-test` release remains available for rollback through the workflow's `release_tag` input. Unreal source, editor assets, SDK files, and debug symbols are not published.
+The previous `browser-test-2027-01-01-layered-selection` and `browser-test` releases remain available for rollback through the workflow's `release_tag` input. Native source, editor assets, SDK files and debug symbols are not published.

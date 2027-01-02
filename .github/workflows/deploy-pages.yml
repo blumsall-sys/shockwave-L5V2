@@ -8,7 +8,7 @@ on:
       release_tag:
         description: Release tag containing shockwave-browser-site.zip
         required: true
-        default: browser-test-2027-01-01-layered-selection
+        default: browser-test-2027-01-02-mobile-compatibility
         type: string
       mobile_controls:
         description: Apply browser-only mobile controls (no Unreal build)
@@ -39,7 +39,7 @@ jobs:
       - name: Download the packaged website from this repository's release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.release_tag || 'browser-test-2027-01-01-layered-selection' }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'browser-test-2027-01-02-mobile-compatibility' }}
         run: |
           mkdir -p download
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "shockwave-browser-site.zip" --dir download

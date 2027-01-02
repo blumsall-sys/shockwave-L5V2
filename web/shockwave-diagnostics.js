@@ -26,7 +26,7 @@
   window.ShockwaveRenderTest=Object.freeze({active:testActive,start:()=>selectTest(true),stop:()=>selectTest(false)});
   const entries=[],devices=[];
   const detailed=new URLSearchParams(location.search).get('meshdiag')==='1';
-  const stats={shaderModules:0,renderPipelines:0,computePipelines:0,draws:0,skeletalCandidateDraws:0,skeletalCandidatePipelines:0,scopedErrors:0,compilationErrors:0};
+  const stats={shaderModules:0,renderPipelines:0,computePipelines:0,draws:0,skeletalCandidateDraws:0,skeletalCandidatePipelines:0,gpuSkinDraws:0,fractureDraws:0,scopedErrors:0,compilationErrors:0};
   const shaderKinds=new WeakMap(),pipelineKinds=new WeakMap(),passKinds=new WeakMap();
   function record(kind,message){entries.push({time:Math.round(performance.now()),kind,message:String(message).slice(0,1800)});if(entries.length>180)entries.shift();}
   const stringify=value=>{try{return typeof value==='string'?value:JSON.stringify(value);}catch{return String(value);}};
@@ -42,24 +42,24 @@
       if(pop)proto.popErrorScope=function(...args){return pop.apply(this,args).then(error=>{if(error){stats.scopedErrors++;record('webgpu-scoped-error',error.message||error);}return error;});};
       if(detailed){
         const create=proto.createShaderModule;
-        proto.createShaderModule=function(desc){const module=create.call(this,desc);stats.shaderModules++;const skeletal=/BoneMatrices|Skinning|GPUSkin|BoneTransform|BoneBuffer|ReferenceToLocal/i.test(desc?.code||'');shaderKinds.set(module,skeletal);return module;};
+        proto.createShaderModule=function(desc){const module=create.call(this,desc);stats.shaderModules++;const code=desc?.code||'';shaderKinds.set(module,{skeletal:/BoneMatrices|Skinning|GPUSkin|BoneTransform|BoneBuffer|ReferenceToLocal/i.test(code),gpuSkin:/GPUSkinVF/.test(code),fracture:/GCBoneLooseParameters|GeometryCollectionVF/.test(code)});return module;};
         for(const name of ['createRenderPipeline','createRenderPipelineAsync','createComputePipeline','createComputePipelineAsync']){
           const createPipeline=proto[name];if(!createPipeline)continue;
           proto[name]=function(desc){
-            const render=name.includes('Render'),skeletal=!!shaderKinds.get(render?desc?.vertex?.module:desc?.compute?.module);
+            const render=name.includes('Render'),kind=shaderKinds.get(render?desc?.vertex?.module:desc?.compute?.module)||{};
             if(render)stats.renderPipelines++;else stats.computePipelines++;
-            if(skeletal)stats.skeletalCandidatePipelines++;
-            const remember=pipeline=>{pipelineKinds.set(pipeline,skeletal);return pipeline;};
+            if(kind.skeletal)stats.skeletalCandidatePipelines++;
+            const remember=pipeline=>{pipelineKinds.set(pipeline,kind);return pipeline;};
             try{const pipeline=createPipeline.call(this,desc);return name.endsWith('Async')?pipeline.then(remember,error=>{record('webgpu-pipeline-error',error.message||error);throw error;}):remember(pipeline);}
             catch(error){record('webgpu-pipeline-error',error.message||error);throw error;}
           };
         }
         if(typeof GPURenderPassEncoder!=='undefined'){
           const pass=GPURenderPassEncoder.prototype,set=pass.setPipeline;
-          pass.setPipeline=function(pipeline){passKinds.set(this,!!pipelineKinds.get(pipeline));return set.call(this,pipeline);};
+          pass.setPipeline=function(pipeline){passKinds.set(this,pipelineKinds.get(pipeline)||{});return set.call(this,pipeline);};
           for(const name of ['draw','drawIndexed','drawIndirect','drawIndexedIndirect']){
             const draw=pass[name];if(!draw)continue;
-            pass[name]=function(...args){stats.draws++;if(passKinds.get(this))stats.skeletalCandidateDraws++;return draw.apply(this,args);};
+            pass[name]=function(...args){stats.draws++;const kind=passKinds.get(this);if(kind?.skeletal)stats.skeletalCandidateDraws++;if(kind?.gpuSkin)stats.gpuSkinDraws++;if(kind?.fracture)stats.fractureDraws++;return draw.apply(this,args);};
           }
         }
       }
@@ -85,7 +85,7 @@
       };
     }
   }catch(e){record('diagnostic-hook',e.message);}
-  function read(){const canvas=document.getElementById('canvas'),r=canvas?.getBoundingClientRect();const counts={...stats};if(!detailed)for(const key of ['shaderModules','renderPipelines','computePipelines','draws','skeletalCandidateDraws','skeletalCandidatePipelines'])counts[key]=null;return {schema:3,userAgent:navigator.userAgent,touchPoints:navigator.maxTouchPoints,isolation:crossOriginIsolated,path:location.pathname,touchVersion:window.ShockwaveTouch?.version,mode:window.ShockwaveTouch?.mode,compatibility:window.ShockwaveTouch?.compatibility,testSettings:{active:testActive,prewarm:new URLSearchParams(location.search).get('prewarm'),freshmodules:new URLSearchParams(location.search).get('freshmodules'),meshdiag:new URLSearchParams(location.search).get('meshdiag')},nativeUI:window.ShockwaveNativeUI||null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visibleWidth:visualViewport?.width,visibleHeight:visualViewport?.height},canvas:canvas?{width:canvas.width,height:canvas.height,cssWidth:r.width,cssHeight:r.height,scale:window.Module?.canvasScale}:null,devices:devices.slice(),detailed,stats:counts,freshModules:window.ueFreshModules||null,entries:entries.slice()};}
+  function read(){const canvas=document.getElementById('canvas'),r=canvas?.getBoundingClientRect();const counts={...stats};if(!detailed)for(const key of ['shaderModules','renderPipelines','computePipelines','draws','skeletalCandidateDraws','skeletalCandidatePipelines','gpuSkinDraws','fractureDraws'])counts[key]=null;return {schema:4,userAgent:navigator.userAgent,touchPoints:navigator.maxTouchPoints,isolation:crossOriginIsolated,path:location.pathname,touchVersion:window.ShockwaveTouch?.version,mode:window.ShockwaveTouch?.mode,compatibility:window.ShockwaveTouch?.compatibility,testSettings:{active:testActive,prewarm:new URLSearchParams(location.search).get('prewarm'),freshmodules:new URLSearchParams(location.search).get('freshmodules'),meshdiag:new URLSearchParams(location.search).get('meshdiag')},nativeUI:window.ShockwaveNativeUI||null,nativeMeshes:window.ShockwaveMeshStatus||null,drawClassification:"gpuSkinDraws counts GPUSkinVF shaders; CPU-skinned characters use local vertex factories and are excluded. Fracture draws are reported separately.",viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visibleWidth:visualViewport?.width,visibleHeight:visualViewport?.height},canvas:canvas?{width:canvas.width,height:canvas.height,cssWidth:r.width,cssHeight:r.height,scale:window.Module?.canvasScale}:null,devices:devices.slice(),detailed,stats:counts,freshModules:window.ueFreshModules||null,entries:entries.slice()};}
   function save(){const url=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='shockwave-render-diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   window.ShockwaveDiagnostics=Object.freeze({read,save});
 })();
