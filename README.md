@@ -16,7 +16,7 @@ The menu uses a clean background, separate animated Sunny and Peaches artwork, g
 
 ## Mobile touch controls
 
-On supported touchscreen devices, the browser enables analog move/look sticks, cast/fire, aim, grab, jump, shockwave and pickup controls. MORE exposes pickup/drop/revive, crouch, sprint, melee, overdrive, heal and grenade. MENU pauses; HELP explains the touch layout. Menus use direct touch with no arrow/select overlay. The canvas is synchronized with the rendered size so touch targets line up. Main gameplay actions use a compact strip below the scene, with smaller translucent joysticks at the edges. Landscape orientation, safe areas and high-DPI screens are supported; desktop controls remain unchanged.
+On supported touchscreen devices, two thumb zones flank a full-height game view. MOVE, AIM and WAVE sit on the left; LOOK, CAST/FIRE, JUMP and GRAB sit on the right. Hold CAST/FIRE or GRAB and drag to aim while the other thumb moves; AIM toggles so it does not require a third touch. MORE briefly exposes secondary actions and menu tools. There is no bottom action strip covering or shrinking the play space. The layout follows the browser's visible viewport, including changes from browser chrome, and respects safe areas. Menus use direct touch with no arrow/select overlay. Canvas resizing keeps menu touch targets aligned; desktop controls remain unchanged.
 
 Touch controls are intended for solo play. Local split-screen still needs separate physical controls. Testing used Chrome mobile emulation, including simultaneous touches and cancellation; physical phone performance has not been certified.
 

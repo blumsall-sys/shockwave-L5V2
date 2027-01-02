@@ -8,7 +8,7 @@
   let enabled = query.get('touch') === '1' || (query.get('touch') !== '0' && touchDevice);
   const axes = [0, 0, 0, 0], held = Array.from({length: 17}, () => new Set());
   const originalPads = navigator.getGamepads?.bind(navigator);
-  let installed = false, root, mode = 'loading', ready = false;
+  let installed = false, root, stage, viewportFrame = 0, viewportKey = '', mode = 'loading', ready = false;
   const keyCodes = {Escape: 27};
   function key(code, down) {
     const event = new KeyboardEvent(down ? 'keydown' : 'keyup', {
@@ -20,7 +20,7 @@
   function poll() { window.Module?.ueGamepadPoll?.(); }
   function release() {
     axes.fill(0); held.forEach(s => s.clear());
-    root?.querySelectorAll('.sw-pressed').forEach(el => el.classList.remove('sw-pressed'));
+    root?.querySelectorAll('.sw-pressed,.sw-toggled').forEach(el => {el.classList.remove('sw-pressed','sw-toggled'); if(el.hasAttribute('aria-pressed'))el.setAttribute('aria-pressed','false');});
     root?.querySelectorAll('.sw-stick-knob').forEach(el => el.style.transform = 'translate(-50%,-50%)');
     document.dispatchEvent(new Event('sw-touch-reset'));
     poll();
@@ -50,6 +50,32 @@
   }
   function activate() {
     enabled = true; install(); document.documentElement.classList.add('sw-touch');
+    ensureStage();
+  }
+  function fitViewport() {
+    viewportFrame = 0;
+    if (!stage) return;
+    const view = window.visualViewport;
+    const width = view?.width || innerWidth, height = view?.height || innerHeight;
+    const left = view?.offsetLeft || 0, top = view?.offsetTop || 0;
+    const key = [width,height,left,top].map(v=>Math.round(v*100)/100).join('/');
+    if (key === viewportKey) return;
+    viewportKey = key;
+    Object.assign(stage.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
+    stage.style.setProperty('--sw-rail',Math.max(84,Math.min(106,width*.12))+'px');
+    stage.dataset.compact = height < 320 ? 'true' : 'false';
+    release(); window.dispatchEvent(new Event('resize'));
+  }
+  function scheduleViewport() { if(!viewportFrame)viewportFrame=requestAnimationFrame(fitViewport); }
+  function ensureStage() {
+    const canvas = document.getElementById('canvas');
+    if (!enabled || !canvas || stage) return;
+    stage = document.createElement('div'); stage.id='sw-touch-stage'; stage.className='sw-touch-stage';
+    canvas.before(stage); stage.append(canvas); if(root)stage.append(root);
+    fitViewport();
+    window.addEventListener('resize',scheduleViewport);
+    window.visualViewport?.addEventListener('resize',scheduleViewport);
+    window.visualViewport?.addEventListener('scroll',scheduleViewport);
   }
   if (enabled) {
     activate();
@@ -74,24 +100,41 @@
     const node = el('button', 'sw-touch-button', label);
     node.type = 'button'; node.setAttribute('aria-label', help || label);
     node.dataset.action = String(action); parent.append(node);
+    if(action===6)node.setAttribute('aria-pressed','false');
+    let lastAim = null, aimReset;
     node.addEventListener('pointerdown', e => {
       e.preventDefault(); e.stopPropagation();
       node.setPointerCapture(e.pointerId); node.classList.add('sw-pressed');
-      if (typeof action === 'number') { held[action].add(e.pointerId); poll(); }
+      if (action===6) {
+        const on=!held[6].has('toggle'); if(on)held[6].add('toggle');else held[6].delete('toggle');
+        node.classList.toggle('sw-toggled',on);node.setAttribute('aria-pressed',String(on));poll();
+      }
+      else if (typeof action === 'number') { held[action].add(e.pointerId); poll(); }
       else if (keyCodes[action]) tap(action);
       else if (action === 'more') root.classList.toggle('sw-more-open');
-      else if (action === 'help') { release(); document.getElementById('sw-touch-help').showModal(); }
+      else if (action === 'help') { release(); if(mode==='game')tap('Escape'); document.getElementById('sw-touch-help').showModal(); }
       else if (action === 'close') document.getElementById('sw-touch-help').close();
       else if (action === 'fullscreen') {
         const request = document.documentElement.requestFullscreen?.();
         request?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
       }
+      if(action===4||action===7)lastAim={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    node.addEventListener('pointermove',e=>{
+      if(lastAim?.id!==e.pointerId)return;
+      axes[2]=Math.max(-1,Math.min(1,(e.clientX-lastAim.x)/6));
+      axes[3]=Math.max(-1,Math.min(1,(e.clientY-lastAim.y)/6));
+      lastAim.x=e.clientX;lastAim.y=e.clientY;poll();clearTimeout(aimReset);
+      aimReset=setTimeout(()=>{axes[2]=axes[3]=0;poll();},75);
     });
     const up = e => {
-      if (typeof action === 'number') { held[action].delete(e.pointerId); poll(); }
+      if (typeof action === 'number'&&action!==6) { held[action].delete(e.pointerId); poll(); }
+      if(lastAim?.id===e.pointerId){lastAim=null;clearTimeout(aimReset);axes[2]=axes[3]=0;poll();}
       node.classList.remove('sw-pressed');
+      if(node.closest('.sw-extra-controls'))root.classList.remove('sw-more-open');
     };
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(name, up);
+    document.addEventListener('sw-touch-reset',()=>{lastAim=null;clearTimeout(aimReset);});
     return node;
   }
   function stick(parent, label, offset) {
@@ -132,14 +175,15 @@
     const game = el('div', 'sw-game-controls'); root.append(game);
     stick(game, 'MOVE', 0); stick(game, 'LOOK', 2);
     const main = el('div', 'sw-action-grid'); game.append(main);
-    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; release to launch'],['AIM',6,'Hold to aim'],['GRAB',4,'Hold to lift and charge; release to launch'],['WAVE',14,'Shockwave'],['MORE','more']]) button(main, label, index, help);
+    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; drag to aim; release to launch'],['AIM',6,'Toggle aim'],['GRAB',4,'Hold to lift and charge; drag to aim; release to launch'],['WAVE',14,'Shockwave'],['MORE','more']]) button(main, label, index, help);
     const extras = el('div', 'sw-extra-controls'); game.append(extras);
     for (const [label, index] of [['PICKUP',2],['CROUCH',1],['SPRINT',10],['MELEE',11],['OVERDRIVE',12],['HEAL',15],['GRENADE',13]]) button(extras, label, index);
+    button(extras,'MENU','Escape','Pause or go back');button(extras,'HELP','help','Touch controls help');button(extras,'FULL SCREEN','fullscreen','Enter fullscreen when supported');
     const help = el('dialog', 'sw-touch-help'); help.id = 'sw-touch-help';
-    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. Left stick moves; right stick looks. Hold CAST or GRAB to lift, then release to launch. Guns and grenades follow your match settings.'),
-      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, melee, overdrive, heal and grenade. MENU pauses. Tap game menus directly; swipe to scroll long menus. The main action strip stays below the game view.'),
+    help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. Left thumb moves; right thumb looks. The action buttons sit above the sticks within thumb reach. Hold CAST or GRAB and drag to aim, then release to launch. Tap AIM to toggle aiming. Guns and grenades follow your match settings.'),
+      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, melee, overdrive, heal, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
       el('p', '', 'Touch is intended for solo play. Local split-screen still needs separate physical controls. Device support depends on WebGPU, browser memory and the textures in this release.'));
-    button(help, 'CLOSE', 'close'); root.append(help); document.body.append(root);
+    button(help, 'CLOSE', 'close'); root.append(help); (stage||document.body).append(root);ensureStage();
     window.addEventListener('ue-ready', () => { ready = true; }, {once: true});
     window.addEventListener('blur', release);
     document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
@@ -161,7 +205,6 @@
       if (layoutChanged) window.dispatchEvent(new Event('resize'));
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 2, get enabled() {return enabled;}, get mode() {return mode;}});
+  window.ShockwaveTouch = Object.freeze({version: 3, get enabled() {return enabled;}, get mode() {return mode;}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();
-

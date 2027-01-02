@@ -1,32 +1,46 @@
 .sw-touch-ui[hidden],.sw-touch-ui [hidden]{display:none!important}
-.sw-touch-ui{position:fixed;inset:0;z-index:40;pointer-events:none;color:#d8fcff;font:700 11px/1.2 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.sw-touch-stage{position:fixed;box-sizing:border-box;overflow:hidden;background:#09171d;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);--sw-rail:100px}
+html.sw-menu-active .sw-touch-stage{padding-top:calc(52px + env(safe-area-inset-top))}
+html.sw-game-active .sw-touch-stage{padding-left:calc(var(--sw-rail) + env(safe-area-inset-left));padding-right:calc(var(--sw-rail) + env(safe-area-inset-right))}
+.sw-touch-stage>canvas{display:block;width:100%;height:100%;margin:0}
+.sw-touch-ui{position:absolute;inset:0;z-index:40;pointer-events:none;color:#d8fcff;font:700 11px/1.2 system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 .sw-touch-ui button,.sw-stick{pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
-.sw-touch-button{min-width:44px;min-height:44px;padding:5px;border:1px solid #85e9efaa;border-radius:10px;background:#102932d9;color:#c6fbff;font:700 10px/1.15 system-ui,sans-serif;box-shadow:0 1px 5px #0005}
-.sw-touch-button.sw-pressed{background:#64ddeb;color:#071d27;border-color:white}
+.sw-touch-button{min-width:44px;min-height:44px;padding:4px;border:1px solid #85e9ef99;border-radius:12px;background:#14353be8;color:#dcfcff;font:700 11px/1.15 system-ui,sans-serif;box-shadow:0 1px 4px #0004}
+.sw-touch-button.sw-pressed,.sw-touch-button.sw-toggled{background:#64ddeb;color:#071d27;border-color:white}
 .sw-touch-bar{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(4px,env(safe-area-inset-top));display:flex;gap:4px}
+.sw-touch-ui[data-mode=game] .sw-touch-bar{left:env(safe-area-inset-left);width:var(--sw-rail);justify-content:center}
+.sw-touch-ui[data-mode=game] .sw-touch-bar button:not([data-action=Escape]){display:none}
 .sw-game-controls{position:absolute;inset:0}
 .sw-touch-ui:not([data-mode=game]) .sw-game-controls{display:none}
-.sw-stick{position:absolute;bottom:calc(56px + env(safe-area-inset-bottom) + clamp(96px,25vh,140px));width:76px;height:76px;border-radius:50%;border:1px solid #a4f5ff99;background:#0c243338;opacity:.72}
-.sw-stick:active{opacity:1}
-.sw-stick-move{left:max(12px,env(safe-area-inset-left))}.sw-stick-look{right:max(12px,env(safe-area-inset-right))}
-.sw-stick-knob{position:absolute;left:50%;top:50%;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:#8af2ff80;border:1px solid #d4fcff;pointer-events:none}
-.sw-stick-label{position:absolute;bottom:3px;left:0;width:100%;text-align:center;font-size:8px;pointer-events:none;text-shadow:0 1px 4px #000}
-.sw-action-grid{position:absolute;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(360px,calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-.sw-action-grid button{min-width:0;min-height:44px;padding:3px}
-.sw-extra-controls{position:absolute;bottom:calc(62px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:min(320px,calc(100% - 32px));box-sizing:border-box;background:#102932e8;padding:6px;border-radius:12px}
+.sw-stick{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:1px solid #a4f5ff99;background:#17383a99}
+.sw-stick-move{left:calc(env(safe-area-inset-left) + (var(--sw-rail) - 76px)/2)}
+.sw-stick-look{right:calc(env(safe-area-inset-right) + (var(--sw-rail) - 76px)/2)}
+.sw-stick-knob{position:absolute;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;background:#8af2ff80;border:1px solid #d4fcff;pointer-events:none}
+.sw-stick-label{position:absolute;bottom:3px;left:0;width:100%;text-align:center;font-size:9px;pointer-events:none}
+.sw-action-grid{position:absolute;inset:0;pointer-events:none}
+.sw-action-grid button{position:absolute;width:52px;min-height:44px;pointer-events:auto}
+.sw-action-grid [data-action="7"],.sw-action-grid [data-action="0"],.sw-action-grid [data-action="4"]{right:calc(env(safe-area-inset-right) + (var(--sw-rail) - 52px)/2)}
+.sw-action-grid [data-action="6"],.sw-action-grid [data-action="14"],.sw-action-grid [data-action=more]{left:calc(env(safe-area-inset-left) + (var(--sw-rail) - 52px)/2)}
+.sw-action-grid [data-action="7"]{bottom:calc(112px + env(safe-area-inset-bottom));height:56px;border-radius:22px}
+.sw-action-grid [data-action="0"]{bottom:calc(176px + env(safe-area-inset-bottom))}
+.sw-action-grid [data-action="4"]{bottom:calc(228px + env(safe-area-inset-bottom))}
+.sw-action-grid [data-action="14"]{bottom:calc(112px + env(safe-area-inset-bottom))}
+.sw-action-grid [data-action="6"]{bottom:calc(164px + env(safe-area-inset-bottom))}
+.sw-action-grid [data-action=more]{bottom:calc(216px + env(safe-area-inset-bottom))}
+.sw-extra-controls{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:calc(env(safe-area-inset-left) + var(--sw-rail) + 4px);display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:216px;max-width:calc(100% - var(--sw-rail)*2 - 8px);box-sizing:border-box;background:#102932ed;padding:6px;border-radius:12px}
 .sw-more-open .sw-extra-controls{display:grid}.sw-extra-controls button{min-width:0}
 .sw-touch-help{pointer-events:auto;max-width:min(510px,calc(100vw - 32px));max-height:80dvh;overflow:auto;color:#e3fbff;background:#102932;border:2px solid #85e9ef;border-radius:18px;padding:18px;font:15px/1.5 system-ui,sans-serif;box-sizing:border-box}
 .sw-touch-help::backdrop{background:#000b}.sw-touch-help h2{font-size:22px;color:#ffac70;margin-top:0}
 html.sw-touch,html.sw-touch body{overscroll-behavior:none}
-html.sw-touch body{box-sizing:border-box;padding:calc(52px + env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-html.sw-touch.sw-game-active body{padding-bottom:calc(56px + env(safe-area-inset-bottom))}
 html.sw-touch .card{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);box-sizing:border-box}
-@media(max-height:550px) and (orientation:landscape){
- html.sw-touch.sw-menu-active canvas{position:relative;width:120%;height:120%;left:-10%;top:-10%}
- .sw-touch-bar{opacity:.8}
-}
-@media(max-height:360px) and (orientation:landscape){
- .sw-stick{width:64px;height:64px;bottom:calc(56px + env(safe-area-inset-bottom) + 80px)}.sw-stick-knob{width:26px;height:26px}
-}
-@media(orientation:portrait){html.sw-touch:not(.any-orientation) .sw-touch-ui{display:none}html.sw-touch:not(.any-orientation) body{padding-top:0;padding-bottom:0}html.sw-touch:not(.any-orientation) #rotate{display:flex}}
-
+@media(max-height:550px) and (orientation:landscape){html.sw-menu-active .sw-touch-stage>canvas{position:relative;width:120%;height:120%;left:-10%;top:-10%}}
+.sw-touch-stage[data-compact=true] .sw-stick{width:64px;height:64px;bottom:calc(12px + env(safe-area-inset-bottom))}
+.sw-touch-stage[data-compact=true] .sw-stick-move{left:calc(env(safe-area-inset-left) + (var(--sw-rail) - 64px)/2)}
+.sw-touch-stage[data-compact=true] .sw-stick-look{right:calc(env(safe-area-inset-right) + (var(--sw-rail) - 64px)/2)}
+.sw-touch-stage[data-compact=true] .sw-stick-knob{width:28px;height:28px}
+.sw-touch-stage[data-compact=true] .sw-action-grid [data-action="7"]{bottom:calc(88px + env(safe-area-inset-bottom));height:48px}
+.sw-touch-stage[data-compact=true] .sw-action-grid [data-action="14"]{bottom:calc(88px + env(safe-area-inset-bottom))}
+.sw-touch-stage[data-compact=true] .sw-action-grid [data-action="0"],.sw-touch-stage[data-compact=true] .sw-action-grid [data-action="6"]{bottom:calc(144px + env(safe-area-inset-bottom))}
+.sw-touch-stage[data-compact=true] .sw-action-grid [data-action="4"],.sw-touch-stage[data-compact=true] .sw-action-grid [data-action=more]{bottom:calc(196px + env(safe-area-inset-bottom))}
+.sw-touch-stage[data-compact=true] .sw-touch-ui[data-mode=game] .sw-touch-bar{display:none}
+@media(orientation:portrait){html.sw-touch:not(.any-orientation) .sw-touch-ui{display:none}html.sw-touch:not(.any-orientation) #rotate{display:flex}}
