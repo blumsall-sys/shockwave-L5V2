@@ -36,6 +36,8 @@ html.sw-game-active .sw-touch-stage{padding-left:calc(var(--sw-left-rail) + env(
 .sw-hud-target.sw-pressed{background:#73f4ff22;outline:2px solid #a4f5ff}
 .sw-touch-help{pointer-events:auto;max-width:min(510px,calc(100vw - 32px));max-height:80dvh;overflow:auto;color:#e3fbff;background:#102932;border:2px solid #85e9ef;border-radius:18px;padding:18px;font:15px/1.5 system-ui,sans-serif;box-sizing:border-box}
 .sw-touch-help::backdrop{background:#000b}.sw-touch-help h2{font-size:22px;color:#ffac70;margin-top:0}
+.sw-render-test-badge{position:absolute;top:calc(3px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:700 10px/1.2 system-ui,sans-serif;color:#102932;background:#ffcf85;padding:3px 6px;border-radius:4px;pointer-events:none;white-space:nowrap}
+.sw-render-test-status{border-left:3px solid #ffcf85;padding-left:10px}
 html.sw-touch,html.sw-touch body{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.sw-touch .card{max-width:calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px);box-sizing:border-box}
 @media(max-height:550px) and (orientation:landscape){html.sw-menu-active .sw-touch-stage>canvas{position:relative;width:120%;height:120%;left:-10%;top:-10%}}

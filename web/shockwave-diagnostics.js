@@ -2,6 +2,28 @@
 (() => {
   'use strict';
   if(window.ShockwaveDiagnostics)return;
+  // Run before the engine/prewarm scripts read their URL switches. Keep an
+  // explicitly selected test in this tab through the loader's isolation reload.
+  const testKey='shockwave-character-test-v1',testURL=new URL(location.href);
+  let storedTest=false;
+  try{storedTest=sessionStorage.getItem(testKey)==='1';}catch{}
+  const selected=testURL.searchParams.get('meshcompat');
+  const testActive=selected==='1'||(selected!=='0'&&storedTest);
+  try{if(testActive)sessionStorage.setItem(testKey,'1');else sessionStorage.removeItem(testKey);}catch{}
+  const testFlags={meshcompat:'1',prewarm:'0',freshmodules:'0',meshdiag:'1'};
+  if(testActive){
+    for(const [key,value] of Object.entries(testFlags))testURL.searchParams.set(key,value);
+    if(testURL.href!==location.href)history.replaceState(history.state,'',testURL.href);
+  }
+  function selectTest(active){
+    try{if(active)sessionStorage.setItem(testKey,'1');else sessionStorage.removeItem(testKey);}catch{}
+    const url=new URL(location.href);
+    for(const key of [...Object.keys(testFlags),'meshcap'])url.searchParams.delete(key);
+    // Explicit zero also exits a persisted test if storage is unavailable.
+    url.searchParams.set('meshcompat',active?'1':'0');
+    location.assign(url.href);
+  }
+  window.ShockwaveRenderTest=Object.freeze({active:testActive,start:()=>selectTest(true),stop:()=>selectTest(false)});
   const entries=[],devices=[];
   const detailed=new URLSearchParams(location.search).get('meshdiag')==='1';
   const stats={shaderModules:0,renderPipelines:0,computePipelines:0,draws:0,skeletalCandidateDraws:0,skeletalCandidatePipelines:0,scopedErrors:0,compilationErrors:0};
@@ -63,7 +85,7 @@
       };
     }
   }catch(e){record('diagnostic-hook',e.message);}
-  function read(){const canvas=document.getElementById('canvas'),r=canvas?.getBoundingClientRect();return {schema:2,userAgent:navigator.userAgent,touchPoints:navigator.maxTouchPoints,isolation:crossOriginIsolated,path:location.pathname,touchVersion:window.ShockwaveTouch?.version,mode:window.ShockwaveTouch?.mode,compatibility:window.ShockwaveTouch?.compatibility,nativeUI:window.ShockwaveNativeUI||null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visibleWidth:visualViewport?.width,visibleHeight:visualViewport?.height},canvas:canvas?{width:canvas.width,height:canvas.height,cssWidth:r.width,cssHeight:r.height,scale:window.Module?.canvasScale}:null,devices:devices.slice(),detailed,stats:{...stats},freshModules:window.ueFreshModules||null,entries:entries.slice()};}
+  function read(){const canvas=document.getElementById('canvas'),r=canvas?.getBoundingClientRect();const counts={...stats};if(!detailed)for(const key of ['shaderModules','renderPipelines','computePipelines','draws','skeletalCandidateDraws','skeletalCandidatePipelines'])counts[key]=null;return {schema:3,userAgent:navigator.userAgent,touchPoints:navigator.maxTouchPoints,isolation:crossOriginIsolated,path:location.pathname,touchVersion:window.ShockwaveTouch?.version,mode:window.ShockwaveTouch?.mode,compatibility:window.ShockwaveTouch?.compatibility,testSettings:{active:testActive,prewarm:new URLSearchParams(location.search).get('prewarm'),freshmodules:new URLSearchParams(location.search).get('freshmodules'),meshdiag:new URLSearchParams(location.search).get('meshdiag')},nativeUI:window.ShockwaveNativeUI||null,viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio,visibleWidth:visualViewport?.width,visibleHeight:visualViewport?.height},canvas:canvas?{width:canvas.width,height:canvas.height,cssWidth:r.width,cssHeight:r.height,scale:window.Module?.canvasScale}:null,devices:devices.slice(),detailed,stats:counts,freshModules:window.ueFreshModules||null,entries:entries.slice()};}
   function save(){const url=URL.createObjectURL(new Blob([JSON.stringify(read(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='shockwave-render-diagnostics.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
   window.ShockwaveDiagnostics=Object.freeze({read,save});
 })();

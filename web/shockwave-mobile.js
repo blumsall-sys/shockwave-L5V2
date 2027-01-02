@@ -150,6 +150,8 @@
       else if (action === 'help') { release(); if(mode==='game')tap('Escape'); document.getElementById('sw-touch-help').showModal(); }
       else if (action === 'close') document.getElementById('sw-touch-help').close();
       else if (action === 'diagnostics') window.ShockwaveDiagnostics?.save();
+      else if (action === 'character-test') {release();window.ShockwaveRenderTest?.start();}
+      else if (action === 'character-test-stop') {release();window.ShockwaveRenderTest?.stop();}
       else if (action === 'fullscreen') {
         const request = document.documentElement.requestFullscreen?.();
         request?.then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
@@ -242,7 +244,9 @@
       el('p', '', 'MORE contains pickup/drop/revive, sprint, grenade and menu tools. MENU pauses. Tap game menus directly; swipe to scroll long menus.'),
       el('p', '', 'Mobile play is solo. Two-player cooperative and versus play are intended for desktop. Device support depends on WebGPU, browser memory and the textures in this release.'),
       el('p', '', 'Missing characters? SAVE DIAGNOSTICS downloads a local rendering report you can share. Nothing is uploaded automatically.'));
-    if(compatibility)help.append(el('p','','Character compatibility test active. This test is not a confirmed fix.'));
+    help.append(el('p','sw-render-test-status',compatibility?'Character test ACTIVE. Start a match, check Sunny and the Dogbots, then save diagnostics. This comparison is not a confirmed fix.':'Character test OFF. If characters are missing, start the character test. This reloads the game and restarts the match.'));
+    button(help,compatibility?'EXIT CHARACTER TEST':'START CHARACTER TEST',compatibility?'character-test-stop':'character-test',compatibility?'Exit character test and reload game':'Start character rendering test and reload game');
+    if(compatibility){const badge=el('div','sw-render-test-badge','CHARACTER TEST ACTIVE');badge.setAttribute('role','status');root.append(badge);}
     button(help,'SAVE DIAGNOSTICS','diagnostics','Save local rendering diagnostics');
     button(help, 'CLOSE', 'close'); root.append(help); (stage||document.body).append(root);ensureStage();
     window.addEventListener('ue-ready', () => { ready = true; }, {once: true});
@@ -267,6 +271,6 @@
       fitHUDTargets();
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 6, get enabled() {return enabled;}, get mode() {return mode;},get compatibility(){return compatibility?'conservative-test':'default';}});
+  window.ShockwaveTouch = Object.freeze({version: 7, get enabled() {return enabled;}, get mode() {return mode;},get compatibility(){return compatibility?'conservative-test':'default';}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();
