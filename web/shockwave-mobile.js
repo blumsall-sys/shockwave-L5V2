@@ -9,7 +9,7 @@
   const axes = [0, 0, 0, 0], held = Array.from({length: 17}, () => new Set());
   const originalPads = navigator.getGamepads?.bind(navigator);
   let installed = false, root, mode = 'loading', ready = false;
-  const keyCodes = {ArrowUp: 38, ArrowDown: 40, ArrowLeft:37, ArrowRight:39, Enter: 13, Escape: 27};
+  const keyCodes = {Escape: 27};
   function key(code, down) {
     const event = new KeyboardEvent(down ? 'keydown' : 'keyup', {
       key: code, code, keyCode: keyCodes[code], which: keyCodes[code], bubbles: true, cancelable: true
@@ -129,19 +129,15 @@
     const bar = el('div', 'sw-touch-bar'); root.append(bar);
     button(bar, 'MENU', 'Escape', 'Pause or go back'); button(bar, 'HELP', 'help', 'Touch controls help');
     button(bar, 'FULL SCREEN', 'fullscreen', 'Enter fullscreen when supported');
-    const menus = el('nav', 'sw-menu-nav'); menus.setAttribute('aria-label', 'Game menu navigation'); root.append(menus);
-    button(menus, '▲', 'ArrowUp', 'Previous menu option'); button(menus, '▼', 'ArrowDown', 'Next menu option');
-    button(menus, '◀', 'ArrowLeft', 'Decrease selected setting'); button(menus, '▶', 'ArrowRight', 'Increase selected setting');
-    button(menus, 'SELECT', 'Enter', 'Select menu option'); button(menus, 'BACK', 'Escape', 'Back');
     const game = el('div', 'sw-game-controls'); root.append(game);
     stick(game, 'MOVE', 0); stick(game, 'LOOK', 2);
     const main = el('div', 'sw-action-grid'); game.append(main);
-    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; release to launch'],['AIM',6,'Hold to aim'],['GRAB',4,'Hold to lift and charge; release to launch'],['SHOCKWAVE',14],['PICKUP',2,'Pick up or drop gun; hold to revive'],['CROUCH',1],['MORE','more']]) button(main, label, index, help);
+    for (const [label, index, help] of [['JUMP',0],['CAST / FIRE',7,'Hold to cast or fire; release to launch'],['AIM',6,'Hold to aim'],['GRAB',4,'Hold to lift and charge; release to launch'],['WAVE',14,'Shockwave'],['MORE','more']]) button(main, label, index, help);
     const extras = el('div', 'sw-extra-controls'); game.append(extras);
-    for (const [label, index] of [['SPRINT',10],['MELEE',11],['OVERDRIVE',12],['HEAL',15],['GRENADE',13]]) button(extras, label, index);
+    for (const [label, index] of [['PICKUP',2],['CROUCH',1],['SPRINT',10],['MELEE',11],['OVERDRIVE',12],['HEAL',15],['GRENADE',13]]) button(extras, label, index);
     const help = el('dialog', 'sw-touch-help'); help.id = 'sw-touch-help';
     help.append(el('h2', '', 'Touch controls'), el('p', '', 'Use landscape. Left stick moves; right stick looks. Hold CAST or GRAB to lift, then release to launch. Guns and grenades follow your match settings.'),
-      el('p', '', 'MORE contains sprint, melee, overdrive, heal and grenade. MENU pauses. Use the arrows and SELECT in menus, or tap the game menu directly.'),
+      el('p', '', 'MORE contains pickup/drop/revive, crouch, sprint, melee, overdrive, heal and grenade. MENU pauses. Tap game menus directly; swipe to scroll long menus. The main action strip stays below the game view.'),
       el('p', '', 'Touch is intended for solo play. Local split-screen still needs separate physical controls. Device support depends on WebGPU, browser memory and the textures in this release.'));
     button(help, 'CLOSE', 'close'); root.append(help); document.body.append(root);
     window.addEventListener('ue-ready', () => { ready = true; }, {once: true});
@@ -158,11 +154,14 @@
       const module = window.Module;
       if (module?.ueWebPage) module.ueWebPage.lock = () => {}; // Touch look uses a stick, not pointer lock.
       const next = module?.ueWebPageWanted ? 'game' : 'menu';
-      if (next !== mode) { release(); mode = next; root.dataset.mode = mode; root.classList.remove('sw-more-open'); }
+      const layoutChanged = next !== mode;
+      if (layoutChanged) { release(); mode = next; root.dataset.mode = mode; root.classList.remove('sw-more-open'); }
       document.documentElement.classList.toggle('sw-menu-active', mode === 'menu');
+      document.documentElement.classList.toggle('sw-game-active', mode === 'game');
+      if (layoutChanged) window.dispatchEvent(new Event('resize'));
     }, 120);
   }
-  window.ShockwaveTouch = Object.freeze({version: 1, get enabled() {return enabled;}, get mode() {return mode;}});
+  window.ShockwaveTouch = Object.freeze({version: 2, get enabled() {return enabled;}, get mode() {return mode;}});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build, {once:true}); else build();
 })();
 
