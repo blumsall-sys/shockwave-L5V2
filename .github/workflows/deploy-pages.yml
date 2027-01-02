@@ -3,9 +3,6 @@ name: Deploy SHOCKWAVE browser test
 on:
   push:
     branches: [main]
-    paths:
-      - 'web/**'
-      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
     inputs:
       release_tag:
